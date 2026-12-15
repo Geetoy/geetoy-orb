@@ -39,7 +39,7 @@ class _MeshPageState extends ConsumerState<MeshPage> {
 
   /// Built-in default Mesh server for DSH Orb; users running a self-hosted
   /// server can replace it in the address field at any time.
-  static const _fallbackDefaultServer = 'https://dshorb.top';
+  static const _fallbackDefaultServer = 'http://192.168.1.4:8080';
 
   String _resolvedDefaultServer([MeshStatus? status]) {
     final fromPlugin = (status ?? _status)?.defaultServer.trim() ?? '';

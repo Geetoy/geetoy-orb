@@ -307,7 +307,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
 
-    expect(api.startedWith, 'https://dshorb.top');
+    expect(api.startedWith, 'http://192.168.1.4:8080');
     expect(find.textContaining('等待确认'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox());
