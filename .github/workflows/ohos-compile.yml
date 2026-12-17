@@ -100,8 +100,12 @@ jobs:
           }
           if ! flutter --version > "$RUNNER_TEMP/flutter-version.log" 2>&1; then
             echo "first flutter --version failed; applying official-Dart ohos Abi workaround"
-            for f in "$HOME"/.pub-cache/git/fluttertpc_dart_native-*/pkgs/hooks_runner/lib/src/model/target.dart; do
-              [ -f "$f" ] && sed -i.bak -e '/ohosArm/d' -e '/ohosX64/d' "$f"
+            for d in "$HOME"/.pub-cache/git/fluttertpc_dart_native-*; do
+              [ -d "$d" ] || continue
+              grep -rl ohos "$d" --include='*.dart' 2>/dev/null | while IFS= read -r f; do
+                echo "patching ohos references in $f"
+                sed -i.bak '/ohos/d' "$f"
+              done
             done
             if ! flutter --version > "$RUNNER_TEMP/flutter-version.log" 2>&1; then
               rc=$?
