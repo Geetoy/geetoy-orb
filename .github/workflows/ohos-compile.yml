@@ -3,6 +3,7 @@
 # packaging and signing a HAP is a later job, once Command Line Tools and a
 # signing profile exist.
 name: OHOS compile
+# retry 2026-12-18 01:08 to work around flaky oh-flutter precache
 
 # On main it runs after a merge, not on pull requests, so no PR waits for the macOS runner;
 # a change to the shared app that breaks the HarmonyOS build shows up on main's run.
