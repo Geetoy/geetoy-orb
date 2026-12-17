@@ -1,4 +1,4 @@
-// DSH Orb's update sources: the self-hosted manifest (OSS copy) is the feed;
+// Geetoy Orb's update sources: the self-hosted manifest (OSS copy) is the feed;
 // release files live on GitHub Releases and are downloaded through the bundled
 // accelerators first, with the OSS copy as the last-resort fallback.
 

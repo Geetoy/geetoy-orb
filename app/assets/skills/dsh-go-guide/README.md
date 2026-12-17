@@ -1,4 +1,4 @@
-# DSH Orb 使用说明 · User guide
+# Geetoy Orb 使用说明 · User guide
 
 > dsh-go 0.2.1
 

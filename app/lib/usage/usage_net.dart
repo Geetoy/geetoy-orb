@@ -37,7 +37,7 @@ Uri? usageEndpointFrom(String text) {
   return uri.scheme == 'https' || (uri.scheme == 'http' && loopback) ? uri : null;
 }
 
-/// Disabled in DSH Orb builds unless an explicit `DSH_USAGE_ENDPOINT` override
+/// Disabled in Geetoy Orb builds unless an explicit `DSH_USAGE_ENDPOINT` override
 /// is provided at build time (prevents reporting to upstream DSH Go servers).
 abstract final class UsageBuild {
   static bool active = usageEndpointFrom(_endpointOverride) != null;

@@ -48,7 +48,7 @@ class AboutPage extends ConsumerWidget {
               context,
               ref,
               'about-website',
-              'DSH Orb',
+              'Geetoy Orb',
               'dshorb.top',
               AppInfo.websiteUrl,
             ),

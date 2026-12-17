@@ -16,13 +16,13 @@ abstract final class AppInfo {
 
   /// The app's name as the phone shows it: launcher, Recents, notifications, system
   /// settings, the licence page. Matches `android:label` in AndroidManifest.xml.
-  static const name = 'DSH Orb';
+  static const name = 'Geetoy Orb';
 
   /// The in-app wordmark: the drawer's lockup, the welcome page and the brand mark's
   /// spoken label.
-  static const wordmark = 'DSH Orb';
+  static const wordmark = 'Geetoy Orb';
 
-  /// Official website for DSH Orb (download, updates, and default Mesh server).
+  /// Official website for Geetoy Orb (download, updates, and default Mesh server).
   static const websiteUrl = 'https://dshorb.top';
 
   /// Required wording: the app is built on DSH but is not an official DeepSeek product.

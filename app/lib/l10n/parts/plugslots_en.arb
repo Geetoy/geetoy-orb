@@ -104,7 +104,7 @@
       }
     }
   },
-  "plugslotsIssueNeedsApp": "Needs DSH Orb {version} or later",
+  "plugslotsIssueNeedsApp": "Needs Geetoy Orb {version} or later",
   "@plugslotsIssueNeedsApp": {
     "placeholders": {
       "version": {

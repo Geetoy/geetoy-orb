@@ -1,4 +1,4 @@
-/// Feature flags controlling which upstream DSH Go modules are surfaced in DSH Orb.
+/// Feature flags controlling which upstream DSH Go modules are surfaced in Geetoy Orb.
 ///
 /// Modules kept gated as `false` remain present in the codebase so future
 /// upstream syncs stay conflict-minimal while Tier-1 releases stay focused.

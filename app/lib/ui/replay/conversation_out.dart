@@ -184,7 +184,7 @@ abstract class ConversationLinkMaker {
   Duration get undoWindow;
 }
 
-/// Hosted share links are disabled in DSH Orb (users share locally via image,
+/// Hosted share links are disabled in Geetoy Orb (users share locally via image,
 /// file, or plain text).
 final conversationLinkMakerProvider = Provider<ConversationLinkMaker?>((_) => null);
 
