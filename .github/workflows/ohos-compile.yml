@@ -85,12 +85,38 @@ jobs:
       - name: Patch the framework's HarmonyOS branches
         run: python3 tooling/ohos/patch_framework.py ~/flutter-ohos
 
-      - name: Fetch the SDK's own tools
+      - name: Diagnose and fetch the SDK's own tools
         run: |
-          flutter --version
+          annotate_log() {
+            local title="$1" file="$2"
+            if [ -f "$file" ]; then
+              while IFS= read -r line; do
+                line="${line//'%'/'%25'}"
+                line="${line//$'\r'/'%0D'}"
+                line="${line//$'\n'/'%0A'}"
+                echo "::error title=${title}::$line"
+              done < <(tail -n 12 "$file")
+            fi
+          }
+          if flutter --version > "$RUNNER_TEMP/flutter-version.log" 2>&1; then
+            tail -n 5 "$RUNNER_TEMP/flutter-version.log"
+          else
+            rc=$?
+            tail -n 30 "$RUNNER_TEMP/flutter-version.log"
+            annotate_log flutter-version "$RUNNER_TEMP/flutter-version.log"
+            exit $rc
+          fi
+          set +e
           for attempt in 1 2 3 4 5; do
-            flutter precache --ohos && break
-            [ "$attempt" = 5 ] && exit 1
+            flutter precache --ohos > "$RUNNER_TEMP/precache.log" 2>&1
+            rc=$?
+            if [ "$rc" -eq 0 ]; then
+              tail -n 20 "$RUNNER_TEMP/precache.log"
+              break
+            fi
+            tail -n 30 "$RUNNER_TEMP/precache.log"
+            annotate_log "precache-${attempt}" "$RUNNER_TEMP/precache.log"
+            [ "$attempt" = 5 ] && exit $rc
             sleep 60
           done
 
