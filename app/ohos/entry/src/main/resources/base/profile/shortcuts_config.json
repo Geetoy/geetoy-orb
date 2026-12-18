@@ -6,7 +6,7 @@
       "icon": "$media:shortcut_new_chat",
       "wants": [
         {
-          "bundleName": "top.geetoy.orb",
+          "bundleName": "top.aielf.app",
           "moduleName": "entry",
           "abilityName": "EntryAbility",
           "parameters": {
@@ -21,7 +21,7 @@
       "icon": "$media:shortcut_voice",
       "wants": [
         {
-          "bundleName": "top.geetoy.orb",
+          "bundleName": "top.aielf.app",
           "moduleName": "entry",
           "abilityName": "EntryAbility",
           "parameters": {

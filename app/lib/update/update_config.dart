@@ -16,10 +16,10 @@
 ///   replaces the public GitHub accelerator list (empty string = none).
 library;
 
-/// Repository identifier for Geetoy Orb releases.
+/// Repository identifier for AI ELF releases.
 const updateRepo = 'mini-yifan/dsh-orb-android';
 
-/// `releases/latest` of the REST API (disabled by default for Geetoy Orb; updates
+/// `releases/latest` of the REST API (disabled by default for AI ELF; updates
 /// come from [updateDownloadOrigin]).
 final githubLatestApi = Uri.parse('https://api.github.com/repos/$updateRepo/releases/latest');
 
@@ -33,10 +33,10 @@ Uri githubLatestAsset(String name) => Uri.parse('https://github.com/$updateRepo/
 Uri githubReleaseAsset(String tag, String name) =>
     Uri.parse('https://github.com/$updateRepo/releases/download/$tag/$name');
 
-/// Optional channel host for Geetoy Orb.
+/// Optional channel host for AI ELF.
 const updateMirrorOrigin = 'https://dshorb.top';
 
-/// Geetoy Orb's update origin: `/update.json` and `/download/<version>/<file>`.
+/// AI ELF's update origin: `/update.json` and `/download/<version>/<file>`.
 /// Hosted on an Aliyun OSS bucket: the dshorb.top deployment is not ICP-filed,
 /// so direct HTTPS to it is reset on some networks, while the OSS endpoint is
 /// reachable and does not require filing. APKs are stored with a `.bin`
@@ -158,7 +158,7 @@ UpdateSources defaultUpdateSources() => buildUpdateSources(
 );
 
 /// [defaultUpdateSources] from the defines' values: [mirror] is the origin of
-/// Geetoy Orb's self-hosted update files ('' = none); [feed] another manifest to ask
+/// AI ELF's self-hosted update files ('' = none); [feed] another manifest to ask
 /// (null = the mirror's, '' = none); [accelerators] an optional comma list of
 /// mirror prefixes; [channelToken] turns on the beta channel at [channelOrigin].
 UpdateSources buildUpdateSources({

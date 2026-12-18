@@ -32,13 +32,13 @@ abstract class SideShortcuts : DefaultTask() {
 
     @TaskAction
     fun write() {
-        val main = "android:targetPackage=\"top.geetoy.orb\""
+        val main = "android:targetPackage=\"top.aielf.app\""
         val text = source.get().asFile.readText()
         check(main in text) { "shortcuts.xml no longer names the package as $main" }
         val out = outputDir.get().asFile.resolve("xml")
         out.mkdirs()
         out.resolve("shortcuts.xml").writeText(
-            text.replace(main, "android:targetPackage=\"top.geetoy.orb${suffix.get()}\""))
+            text.replace(main, "android:targetPackage=\"top.aielf.app${suffix.get()}\""))
     }
 }
 
@@ -72,15 +72,15 @@ android {
     }
 
     defaultConfig {
-        // Independent Geetoy Orb applicationId, separated from upstream DSH Go.
+        // Independent AI ELF applicationId, separated from upstream DSH Go.
         // Pass `-PtestAppId=true` for a side-by-side dev build.
         applicationId = if (project.hasProperty("testAppId")) {
-            "top.geetoy.orb.dev"
+            "top.aielf.app.dev"
         } else {
-            "top.geetoy.orb"
+            "top.aielf.app"
         }
         if (sideBuild) applicationIdSuffix = sideSuffix
-        manifestPlaceholders["appLabel"] = if (sideBuild) "Geetoy Orb 测试" else "Geetoy Orb"
+        manifestPlaceholders["appLabel"] = if (sideBuild) "AI ELF 测试" else "AI ELF"
         // java.nio.file (symlinks while unpacking the rootfs) needs API 26.
         minSdk = 26
         // Target 28 like Termux, so the API 29+ exec restriction on app-private

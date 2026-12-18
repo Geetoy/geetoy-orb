@@ -27,7 +27,7 @@ void _trace(String message) {
   }
 }
 
-/// 设置 → 手机操控 → 「完成后返回 Geetoy Orb」, off by default so the phone stays on the acted screen.
+/// 设置 → 手机操控 → 「完成后返回 AI ELF」, off by default so the phone stays on the acted screen.
 class PhoneReturnPrefController extends Notifier<bool> {
   static const key = 'phone_return_after_done';
 

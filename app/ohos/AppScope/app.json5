@@ -1,7 +1,7 @@
 {
   "app": {
-    "bundleName": "top.geetoy.orb",
-    "vendor": "geetoy",
+    "bundleName": "top.aielf.app",
+    "vendor": "Geetoy",
     "versionCode": 1000000,
     "versionName": "1.0.0",
     "icon": "$media:layered_image",

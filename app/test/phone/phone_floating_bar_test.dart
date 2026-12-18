@@ -26,7 +26,7 @@ const _opacity = '闲置时不透明度';
 const _auto = '闲置时自动收起';
 const _glow = '屏幕边缘光效';
 const _island = '用系统灵动岛显示';
-const _return = '完成后返回 Geetoy Orb';
+const _return = '完成后返回 AI ELF';
 
 Finder _row(String title) => find.ancestor(of: find.text(title), matching: find.byType(ListPageRow)).first;
 

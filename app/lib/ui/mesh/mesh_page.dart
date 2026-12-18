@@ -37,7 +37,7 @@ class _MeshPageState extends ConsumerState<MeshPage> {
   /// How often the page re-checks a link the browser is holding.
   static const _linkPollInterval = Duration(seconds: 2);
 
-  /// Built-in default Mesh server for Geetoy Orb; users running a self-hosted
+  /// Built-in default Mesh server for AI ELF; users running a self-hosted
   /// server can replace it in the address field at any time.
   static const _fallbackDefaultServer = 'http://192.168.1.4:8080';
 

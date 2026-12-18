@@ -104,7 +104,7 @@
       }
     }
   },
-  "plugslotsIssueNeedsApp": "Needs Geetoy Orb {version} or later",
+  "plugslotsIssueNeedsApp": "Needs AI ELF {version} or later",
   "@plugslotsIssueNeedsApp": {
     "placeholders": {
       "version": {
