@@ -1,11 +1,15 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/l10n.dart';
+import '../../state/attachments.dart';
 import '../../state/mesh_state.dart';
 import '../chat/render/markdown_body.dart';
+import '../chat/widgets/attachments.dart' show AttachButton, AttachSource, ComposerTray;
 import '../chat/widgets/user_bubble.dart';
 import '../theme/app_icons.dart';
 
@@ -53,9 +57,12 @@ class MeshSessionPage extends ConsumerStatefulWidget {
 }
 
 class _MeshSessionPageState extends ConsumerState<MeshSessionPage> {
+  static const _maxMeshAttachmentBytes = 20 * 1024 * 1024;
+
   final _input = TextEditingController();
   final _scroll = ScrollController();
   List<MeshEvent> _events = const [];
+  List<DraftAttachment> _drafts = const [];
   int _cursor = 0;
   int _generation = 0;
   bool _loading = true;
@@ -187,7 +194,7 @@ class _MeshSessionPageState extends ConsumerState<MeshSessionPage> {
   Future<void> _send() async {
     if (!widget.controllable || _sending) return;
     final text = _input.text.trim();
-    if (text.isEmpty) return;
+    if (text.isEmpty && _drafts.isEmpty) return;
     final api = ref.read(meshApiProvider);
     if (api == null) {
       setState(() => _error = context.l10n.meshEngineOff);
@@ -198,14 +205,116 @@ class _MeshSessionPageState extends ConsumerState<MeshSessionPage> {
       _error = null;
     });
     try {
-      await api.prompt(widget.nodeId, widget.sessionId, text);
+      final attachments = [
+        for (final draft in _drafts)
+          MeshPromptAttachment(
+            name: draft.name,
+            data: base64Encode(draft.bytes),
+            mediaType: draft.mediaType,
+          ),
+      ];
+      await api.prompt(widget.nodeId, widget.sessionId, text, attachments: attachments);
       if (!mounted) return;
       _input.clear();
+      setState(() => _drafts = const []);
     } catch (error) {
       if (mounted) setState(() => _error = _errorText(error));
     } finally {
       if (mounted) setState(() => _sending = false);
     }
+  }
+
+  Future<void> _pickAttachments() async {
+    if (!widget.controllable || _sending) return;
+    final l10n = context.l10n;
+    final source = await showModalBottomSheet<AttachSource>(
+      context: context,
+      builder: (sheetContext) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(AppIcons.gallery),
+              title: Text(l10n.chatGallery),
+              onTap: () => Navigator.pop(sheetContext, AttachSource.gallery),
+            ),
+            ListTile(
+              leading: const Icon(AppIcons.camera),
+              title: Text(l10n.chatTakePhoto),
+              onTap: () => Navigator.pop(sheetContext, AttachSource.camera),
+            ),
+            ListTile(
+              leading: const Icon(AppIcons.files),
+              title: Text(l10n.chatFile),
+              onTap: () => Navigator.pop(sheetContext, AttachSource.files),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (!mounted || source == null) return;
+    final room = maxAttachments - _drafts.length;
+    if (room <= 0) {
+      setState(() => _error = l10n.chatAttachmentLimit(maxAttachments));
+      return;
+    }
+    final picker = ref.read(attachmentPickerProvider);
+    final PickedAttachments picked;
+    try {
+      picked = switch (source) {
+        AttachSource.gallery => PickedAttachments(await picker.pickImages(limit: room)),
+        AttachSource.camera => PickedAttachments([?await picker.takePhoto()]),
+        AttachSource.files => await picker.pickFiles(limit: room, heldBytes: totalAttachmentBytes(_drafts)),
+      };
+    } on PlatformException catch (e) {
+      if (!mounted) return;
+      setState(() => _error = e.code.contains('denied') || e.code.contains('permission')
+          ? l10n.chatAttachmentPermission
+          : l10n.chatOpenAttachmentFailed);
+      return;
+    } catch (error) {
+      if (mounted) setState(() => _error = _errorText(error));
+      return;
+    }
+    if (!mounted) return;
+    _addDrafts(picked);
+  }
+
+  void _addDrafts(PickedAttachments picked) {
+    final l10n = context.l10n;
+    final ok = <DraftAttachment>[];
+    var held = totalAttachmentBytes(_drafts);
+    var problem = picked.problem;
+    for (final attachment in picked.attachments) {
+      if (_drafts.length + ok.length >= maxAttachments) {
+        problem ??= l10n.chatAttachmentLimit(maxAttachments);
+        break;
+      }
+      final invalid = attachmentProblem(attachment);
+      if (invalid != null) {
+        problem ??= invalid;
+        continue;
+      }
+      if (attachment.size > _maxMeshAttachmentBytes || held + attachment.size > _maxMeshAttachmentBytes) {
+        problem ??= '${attachment.name}: ${l10n.chatImageTooLarge}';
+        continue;
+      }
+      ok.add(attachment);
+      held += attachment.size;
+    }
+    if (!mounted) return;
+    setState(() {
+      if (ok.isNotEmpty) _drafts = [..._drafts, ...ok];
+      if (problem != null) _error = problem;
+    });
+  }
+
+  void _removeDraft(DraftAttachment attachment) {
+    if (_sending) return;
+    setState(() => _drafts = [
+          for (final draft in _drafts)
+            if (draft.id != attachment.id) draft,
+        ]);
   }
 
   Future<void> _stop() async {
@@ -374,41 +483,53 @@ class _MeshSessionPageState extends ConsumerState<MeshSessionPage> {
   );
 
   Widget _composer(L10n l10n, ThemeData theme) => Padding(
-    padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.end,
-      children: [
-        Expanded(
-          child: TextField(
-            controller: _input,
-            minLines: 1,
-            maxLines: 4,
-            enabled: !_sending,
-            textInputAction: TextInputAction.newline,
-            decoration: InputDecoration(
-              hintText: l10n.meshSendHint,
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
-              contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (_drafts.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 4),
+                child: ComposerTray(items: _drafts, onRemove: _removeDraft),
+              ),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                AttachButton(onPressed: _sending ? null : () => unawaited(_pickAttachments())),
+                const SizedBox(width: 4),
+                Expanded(
+                  child: TextField(
+                    controller: _input,
+                    minLines: 1,
+                    maxLines: 4,
+                    enabled: !_sending,
+                    textInputAction: TextInputAction.newline,
+                    decoration: InputDecoration(
+                      hintText: l10n.meshSendHint,
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                IconButton.filled(
+                  onPressed: _sending ? null : () => unawaited(_send()),
+                  tooltip: l10n.commonSend,
+                  icon: _sending
+                      ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                      : const Icon(AppIcons.send),
+                ),
+                if (_running) ...[
+                  const SizedBox(width: 6),
+                  IconButton.filledTonal(
+                    onPressed: () => unawaited(_stop()),
+                    tooltip: l10n.commonStop,
+                    icon: const Icon(AppIcons.stopGenerating),
+                  ),
+                ],
+              ],
             ),
-          ),
+          ],
         ),
-        const SizedBox(width: 8),
-        IconButton.filled(
-          onPressed: _sending ? null : () => unawaited(_send()),
-          tooltip: l10n.commonSend,
-          icon: _sending
-              ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
-              : const Icon(AppIcons.send),
-        ),
-        if (_running) ...[
-          const SizedBox(width: 6),
-          IconButton.filledTonal(
-            onPressed: () => unawaited(_stop()),
-            tooltip: l10n.commonStop,
-            icon: const Icon(AppIcons.stopGenerating),
-          ),
-        ],
-      ],
-    ),
-  );
+      );
 }

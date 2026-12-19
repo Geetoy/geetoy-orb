@@ -426,6 +426,25 @@ class MeshApiException implements Exception {
   String toString() => message;
 }
 
+/// One picked attachment ready to ride with a Mesh prompt.
+///
+/// The local mesh route is JSON, so [data] carries the exact bytes as base64.
+/// [mediaType] is set only for the image types DSH accepts inline; everything
+/// else is uploaded into the target session workspace by the mesh plugin.
+class MeshPromptAttachment {
+  const MeshPromptAttachment({required this.name, required this.data, this.mediaType});
+
+  final String name;
+  final String data;
+  final String? mediaType;
+
+  Map<String, Object?> toJson() => {
+        'name': name,
+        'data': data,
+        if (mediaType != null) 'mediaType': mediaType,
+      };
+}
+
 /// The phone-facing `/.dsh-mesh/v1` client. It uses the local engine's
 /// authenticated [DshConnection], so the cookie, host fence and launch token
 /// stay in the same place as every other local DSH request.
@@ -550,8 +569,16 @@ class MeshApi {
     return MeshSession.fromJson(body, nodeId, workspaceId);
   }
 
-  Future<void> prompt(String nodeId, String sessionId, String text) async {
-    await _post('/sessions/${_segment(nodeId)}/${_segment(sessionId)}/prompt', {'text': text});
+  Future<void> prompt(
+    String nodeId,
+    String sessionId,
+    String text, {
+    List<MeshPromptAttachment> attachments = const [],
+  }) async {
+    await _post('/sessions/${_segment(nodeId)}/${_segment(sessionId)}/prompt', {
+      'text': text,
+      if (attachments.isNotEmpty) 'attachments': [for (final attachment in attachments) attachment.toJson()],
+    });
   }
 
   Future<void> cancel(String nodeId, String sessionId) async {
@@ -802,9 +829,14 @@ String _contentText(Object? content) {
   final parts = <String>[];
   for (final part in _list(content)) {
     final row = _record(part);
-    if (_string(row['type']) != 'text') continue;
-    final text = _string(row['text']);
-    if (text.isNotEmpty) parts.add(text);
+    final type = _string(row['type']);
+    if (type == 'text') {
+      final text = _string(row['text']);
+      if (text.isNotEmpty) parts.add(text);
+    } else if (type == 'image') {
+      final name = _string(row['name'], _string(_record(row['attachment'])['name']));
+      parts.add(name.isEmpty ? '[图片]' : '[图片 $name]');
+    }
   }
   return parts.join('\n');
 }
