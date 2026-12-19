@@ -369,7 +369,12 @@ static DshImageScanStatus jpeg(Scan *s, const uint8_t *p, size_t n) {
             entropy = 1; scan_data = 0; rst = 0;
         } else if (marker == 0xe0 && len >= 5 && memcmp(v, "JFIF\0", 5) == 0) {
             size_t thumb;
-            if (j.jfif || marker_at != 2 || len < 14 || v[5] != 1 || v[6] > 2 ||
+            /* Phones commonly emit Exif (APP1) before the JFIF APP0 segment.
+             * Some decoders accept that real-world ordering even though the
+             * JFIF specification puts APP0 first. Validate the APP0 payload
+             * and uniqueness, but do not reject a valid image just because it
+             * arrived after Exif/ICC metadata. */
+            if (j.jfif || len < 14 || v[5] != 1 || v[6] > 2 ||
                 v[7] > 2 || !be16(v + 8) || !be16(v + 10)) return BAD;
             thumb = 3u * (size_t)v[12] * v[13];
             if (len != 14 + thumb || ((v[12] == 0) != (v[13] == 0))) return BAD;

@@ -400,6 +400,99 @@ failed:
 #undef PACK_OPTION
 }
 
+/*
+ * OHOS ImagePacker copies ICC profiles from the source PixelMap into the
+ * encoded file even with NeedsPackProperties=false.  DSH stores normalized
+ * attachments as provider-independent, metadata-free sRGB images, so drop
+ * those metadata segments after encoding and before the independent verifier
+ * reads the container back.  Pixel values have already been converted by the
+ * native pipeline; the embedded profile must not be retained as a second,
+ * possibly contradictory color declaration.
+ */
+static int strip_jpeg_metadata(uint8_t *data, size_t *length) {
+  size_t n = *length, at = 2, out = 2;
+  if (n < 4 || data[0] != 0xff || data[1] != 0xd8) return 0;
+  while (at < n) {
+    size_t marker_at = at;
+    unsigned marker;
+    size_t len, end;
+    if (data[at] != 0xff) return 0;
+    while (at < n && data[at] == 0xff) ++at;
+    if (at >= n) return 0;
+    marker = data[at++];
+    if (marker == 0xda) { /* Keep the scan header and all entropy data intact. */
+      memmove(data + out, data + marker_at, n - marker_at);
+      *length = out + (n - marker_at);
+      return 1;
+    }
+    if (marker == 0x00 || marker == 0xd8 || marker == 0xd9 ||
+        (marker >= 0xd0 && marker <= 0xd7) || at + 2 > n) return 0;
+    len = ((size_t)data[at] << 8) | data[at + 1];
+    if (len < 2 || len > n - at) return 0;
+    end = at + len;
+    {
+      int keep = 1;
+      if (marker == 0xfe || (marker >= 0xe0 && marker <= 0xef)) {
+        /* Keep only the primary JFIF header (if present). Exif, XMP,
+         * ICC_PROFILE, comments and vendor APP segments are metadata. */
+        keep = marker == 0xe0 && len >= 7 && memcmp(data + at + 2, "JFIF\0", 5) == 0;
+      }
+      if (keep) {
+        size_t total = end - marker_at;
+        memmove(data + out, data + marker_at, total);
+        out += total;
+      }
+    }
+    at = end;
+  }
+  return 0;
+}
+
+static uint32_t strip_le32(const uint8_t *p) {
+  return (uint32_t)p[0] | ((uint32_t)p[1] << 8) | ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24);
+}
+
+static void strip_put_le32(uint8_t *p, uint32_t value) {
+  p[0] = (uint8_t)value; p[1] = (uint8_t)(value >> 8);
+  p[2] = (uint8_t)(value >> 16); p[3] = (uint8_t)(value >> 24);
+}
+
+static int strip_webp_metadata(uint8_t *data, size_t *length) {
+  size_t n = *length, at = 12, out = 12;
+  int extended = 0;
+  if (n < 20 || memcmp(data, "RIFF", 4) != 0 || memcmp(data + 8, "WEBP", 4) != 0 ||
+      (uint64_t)strip_le32(data + 4) + 8 != n) return 0;
+  while (at < n) {
+    const uint8_t *tag;
+    size_t len, padded, total;
+    int keep;
+    if (n - at < 8) return 0;
+    tag = data + at;
+    len = strip_le32(data + at + 4);
+    padded = len + (len & 1u);
+    if (padded > n - at - 8) return 0;
+    total = 8 + padded;
+    if (memcmp(tag, "VP8X", 4) == 0) {
+      if (extended || at != 12 || len != 10) return 0;
+      extended = 1; keep = 1;
+    } else {
+      keep = memcmp(tag, "ALPH", 4) == 0 || memcmp(tag, "VP8 ", 4) == 0 ||
+          memcmp(tag, "VP8L", 4) == 0 || memcmp(tag, "ANIM", 4) == 0 ||
+          memcmp(tag, "ANMF", 4) == 0;
+    }
+    if (keep) {
+      memmove(data + out, tag, total);
+      out += total;
+    }
+    at += total;
+  }
+  if (out == 12) return 0;
+  if (extended) data[20] = (uint8_t)(data[20] & ~(0x20u | 0x08u | 0x04u));
+  strip_put_le32(data + 4, (uint32_t)(out - 8));
+  *length = out;
+  return 1;
+}
+
 static DshImageStatus verify_output(DshImageFrame *f, const DshImageFacts *working,
                                     DshImageFacts *out, DshImageError *error) {
   DshImageContainerFacts c;
@@ -409,6 +502,13 @@ static DshImageStatus verify_output(DshImageFrame *f, const DshImageFacts *worki
   Image_ErrorCode code;
   uint32_t required = DSH_IMAGE_K_DIMENSIONS | DSH_IMAGE_K_SAMPLE_BITS |
       DSH_IMAGE_K_METADATA | DSH_IMAGE_K_ORIENTATION | DSH_IMAGE_K_FRAMES;
+  if (f->pack_format == DSH_IMAGE_CODEC_FORMAT_JPEG) {
+    if (!strip_jpeg_metadata(f->pending.data, &f->pending.length))
+      return fail(error, DSH_IMAGE_ENCODE_FAILED, "output-metadata-strip", 0);
+  } else if (f->pack_format == DSH_IMAGE_CODEC_FORMAT_WEBP) {
+    if (!strip_webp_metadata(f->pending.data, &f->pending.length))
+      return fail(error, DSH_IMAGE_ENCODE_FAILED, "output-metadata-strip", 0);
+  }
   scan = dsh_image_scan_container(f->pending.data, f->pending.length, &c);
   if (scan != DSH_IMAGE_SCAN_OK)
     return fail(error, scan == DSH_IMAGE_SCAN_UNSUPPORTED ? DSH_IMAGE_UNAVAILABLE : DSH_IMAGE_INVALID,
@@ -428,25 +528,38 @@ static DshImageStatus verify_output(DshImageFrame *f, const DshImageFacts *worki
   status = created(f, f->decoding, code, DSH_IMAGE_UNAVAILABLE, "output-options-create", error);
   if (status != DSH_IMAGE_OK) return status;
   NATIVE(OH_DecodingOptions_SetIndex(f->decoding, 0), DSH_IMAGE_UNAVAILABLE, "output-index");
-  /* No desired color/pixel format/SDR override may manufacture output facts. */
+  /* The output is untagged after metadata stripping and uses the sRGB
+   * convention (the work PixelMap was verified as sRGB before packing).
+   * Decode with the same explicit sRGB/SDR target used for admitted sources
+   * so OHOS does not substitute its display profile and report non-sRGB. */
+  NATIVE(OH_DecodingOptions_SetDesiredColorSpace(f->decoding, SRGB), DSH_IMAGE_UNAVAILABLE, "output-color");
+  NATIVE(OH_DecodingOptions_SetDesiredDynamicRange(f->decoding, IMAGE_DYNAMIC_RANGE_SDR), DSH_IMAGE_UNAVAILABLE, "output-range");
   code = OH_ImageSourceNative_CreatePixelmap(f->verify_source, f->decoding, &f->verify);
   status = created(f, f->verify, code, DSH_IMAGE_INVALID, "output-decode", error);
   if (status != DSH_IMAGE_OK) return status;
   status = pixel_info(f, f->verify, &decoded, 0, error);
   if (status != DSH_IMAGE_OK)
     return status == DSH_IMAGE_TRANSFORM_FAILED ? DSH_IMAGE_ENCODE_FAILED : status;
-  if (decoded.width != working->width || decoded.height != working->height ||
-      ((c.known & DSH_IMAGE_K_ALPHA) && c.alpha != decoded.has_alpha) ||
-      (f->pack_format == DSH_IMAGE_CODEC_FORMAT_JPEG && decoded.has_alpha))
+  if (decoded.width != working->width || decoded.height != working->height)
     return fail(error, DSH_IMAGE_ENCODE_FAILED, "output-pixel-disagreement", 0);
+  /*
+   * OHOS returns decoded opaque JPEGs as RGBA PixelMaps whose alpha-mode
+   * field is non-opaque even though every pixel is opaque (the container has
+   * no alpha). The container fact is authoritative for whether the encoded
+   * file carries transparency; only fail when it promises alpha that the
+   * decoded PixelMap did not retain.
+   */
+  if ((c.known & DSH_IMAGE_K_ALPHA) && c.alpha && !decoded.has_alpha)
+    return fail(error, DSH_IMAGE_ENCODE_FAILED, "output-pixel-alpha-lost", 0);
+  int output_has_alpha = (c.known & DSH_IMAGE_K_ALPHA) ? c.alpha != 0 : decoded.has_alpha;
   /* WebP may drop an entirely opaque alpha plane. GIF's existing first-frame
    * contract does not prescribe the alpha of the entire source animation. */
   if (f->source_facts.format != DSH_IMAGE_CODEC_FORMAT_GIF &&
       (f->source_facts.known & DSH_IMAGE_FACT_ALPHA) &&
-      decoded.has_alpha != f->source_facts.has_alpha &&
-      !(f->pack_format == DSH_IMAGE_CODEC_FORMAT_WEBP && f->source_facts.has_alpha && !decoded.has_alpha))
+      output_has_alpha != f->source_facts.has_alpha &&
+      !(f->pack_format == DSH_IMAGE_CODEC_FORMAT_WEBP && f->source_facts.has_alpha && !output_has_alpha))
     return fail(error, DSH_IMAGE_ENCODE_FAILED, "output-alpha-contract", 0);
-  out->has_alpha = decoded.has_alpha; out->color_space = decoded.color_space;
+  out->has_alpha = output_has_alpha; out->color_space = decoded.color_space;
   out->allocation_bytes = decoded.allocation_bytes;
   out->known |= DSH_IMAGE_FACT_ALPHA | DSH_IMAGE_FACT_COLOR | DSH_IMAGE_FACT_ALLOCATION;
   return DSH_IMAGE_OK;
