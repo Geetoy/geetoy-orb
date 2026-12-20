@@ -12699,6 +12699,12 @@ class L10nZh extends L10n {
   String get meshTitle => '互联';
 
   @override
+  String get meshMyDevices => '我的设备';
+
+  @override
+  String get meshDeviceNoSessions => '这台设备还没有会话。';
+
+  @override
   String get meshSubtitle => '手机加入多设备互联';
 
   @override

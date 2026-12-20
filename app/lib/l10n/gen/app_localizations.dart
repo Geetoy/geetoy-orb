@@ -23592,6 +23592,18 @@ abstract class L10n {
   /// **'互联'**
   String get meshTitle;
 
+  /// No description provided for @meshMyDevices.
+  ///
+  /// In zh, this message translates to:
+  /// **'我的设备'**
+  String get meshMyDevices;
+
+  /// No description provided for @meshDeviceNoSessions.
+  ///
+  /// In zh, this message translates to:
+  /// **'这台设备还没有会话。'**
+  String get meshDeviceNoSessions;
+
   /// No description provided for @meshSubtitle.
   ///
   /// In zh, this message translates to:

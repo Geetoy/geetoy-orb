@@ -21,6 +21,7 @@ import '../../state/connection_state.dart';
 import '../../state/engine_control.dart';
 import '../../state/hosts_state.dart';
 import '../../state/drawer_view_state.dart';
+import '../../state/mesh_drawer_state.dart';
 import '../../state/session_attention_state.dart';
 import '../../state/session_deletion_state.dart';
 import '../../state/sessions_state.dart';
@@ -57,6 +58,7 @@ import 'drawer/drawer_destination.dart';
 import 'drawer/archive_notice.dart';
 import 'drawer/drawer_filter_bar.dart';
 import 'drawer/drawer_list.dart';
+import 'drawer/mesh_devices.dart';
 import 'drawer/selection_bars.dart';
 import 'drawer/session_deletion.dart';
 import 'session_search_page.dart';
@@ -145,6 +147,10 @@ class SessionsDrawer extends ConsumerWidget {
       });
     }
     final quick = AppMotion.of(context, AppMotion.quick);
+    // On the phone the device list belongs in the regular drawer, not behind
+    // the bottom 互联 page. SSH/DSH Remote hosts keep their existing host UI.
+    final deviceMode = ref.watch(activeHostProvider).isLocal;
+    final drawerDevice = deviceMode ? ref.watch(drawerMeshDeviceProvider) : drawerLocalDeviceId;
     // A phone on its side: the top of the drawer (brand, search, filters)
     // would leave room for two conversations, so it scrolls away with them.
     final short = MediaQuery.sizeOf(context).height < WindowClass.compactHeight;
@@ -209,32 +215,35 @@ class SessionsDrawer extends ConsumerWidget {
             Future<void>.delayed(AppMotion.slow, onClose);
           },
         ),
+      if (deviceMode) const MeshDevicesSection(),
       // The workspace switcher (once the host's workspace list has
       // arrived) and the list's options, then the status filters. With no
       // switcher the options sit beside the search bar instead of alone on an
       // empty row.
-      if (switcher)
+      if (!deviceMode || drawerDevice == drawerLocalDeviceId) ...[
+        if (switcher)
+          SmoothSize(
+            duration: AppMotion.of(context, AppMotion.standard),
+            curve: AppMotion.std,
+            alignment: Alignment.topCenter,
+            child: Row(
+              children: [
+                Expanded(child: WorkspaceSwitcher(onManage: manageWorkspaces)),
+                _ViewOptionsKey(onClose: onClose),
+              ],
+            ),
+          ),
         SmoothSize(
           duration: AppMotion.of(context, AppMotion.standard),
           curve: AppMotion.std,
           alignment: Alignment.topCenter,
-          child: Row(
-            children: [
-              Expanded(child: WorkspaceSwitcher(onManage: manageWorkspaces)),
-              _ViewOptionsKey(onClose: onClose),
-            ],
-          ),
+          child: const DrawerFilterBar(),
         ),
-      SmoothSize(
-        duration: AppMotion.of(context, AppMotion.standard),
-        curve: AppMotion.std,
-        alignment: Alignment.topCenter,
-        child: const DrawerFilterBar(),
-      ),
+      ],
     ];
-    final list = _EdgeFade(
-      child: _SessionList(onClose: onClose, now: now),
-    );
+    final Widget list = deviceMode && drawerDevice != drawerLocalDeviceId
+        ? MeshDeviceSessionList(onClose: onClose)
+        : _EdgeFade(child: _SessionList(onClose: onClose, now: now));
 
     const radius = BorderRadius.only(topRight: Radius.circular(AppShape.xl), bottomRight: Radius.circular(AppShape.xl));
     final content = Material(

@@ -13419,6 +13419,12 @@ class L10nEn extends L10n {
   String get meshTitle => 'Interconnect';
 
   @override
+  String get meshMyDevices => 'My devices';
+
+  @override
+  String get meshDeviceNoSessions => 'This device has no sessions yet.';
+
+  @override
   String get meshSubtitle => 'Join this phone to multiple devices';
 
   @override
