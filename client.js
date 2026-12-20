@@ -256,6 +256,10 @@ window.__ModuleLoader__.load({
 
     const meshBrowserStyle = `
 .ai-elf-mb-root { display:flex; flex-direction:column; flex:1 1 auto; min-height:0; min-width:0; color:var(--dsw-alias-label-primary); font-size:13px; }
+.ai-elf-db-shell { display:flex; flex-direction:column; flex:1 1 auto; min-height:0; min-width:0; color:var(--dsw-alias-label-primary); }
+.ai-elf-db-top { flex:none; min-width:0; padding-bottom:2px; border-bottom:1px solid var(--dsw-alias-border-secondary,rgba(127,127,127,.13)); }
+.ai-elf-db-native { display:flex; flex-direction:column; flex:1 1 auto; min-height:0; min-width:0; overflow:hidden; }
+.ai-elf-db-native > * { flex:1 1 auto; min-height:0; min-width:0; }
 .ai-elf-mb-header { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:8px 8px 3px 11px; flex:none; }
 .ai-elf-mb-title { font-size:13px; font-weight:600; color:var(--dsw-alias-label-secondary); letter-spacing:.01em; }
 .ai-elf-mb-header-actions { display:flex; align-items:center; gap:1px; }
@@ -403,6 +407,7 @@ window.__ModuleLoader__.load({
       }, [])
 
       if (wide === false) {
+        if (typeof props.renderNativeWorkspace === 'function') return props.renderNativeWorkspace()
         return h('div', { className: 'ai-elf-mb-rail', role: 'navigation', 'aria-label': words.myDevices },
           h('button', {
             type: 'button', className: 'ai-elf-mb-rail-btn', title: words.myDevices, 'aria-label': words.myDevices,
@@ -449,6 +454,47 @@ window.__ModuleLoader__.load({
       const toggleGroup = (key) => setCollapsed((before) => ({ ...before, [key]: !before[key] }))
       const chooseDevice = (key) => {
         publishMeshBrowser({ selectedDevice: state.selectedDevice === key ? null : key })
+      }
+
+      // The local device keeps DSH's real WorkspaceBrowser below the device
+      // strip. That restores every built-in toolbar action (batch delete, full
+      // text search, view options, add workspace) and every plugin-contributed
+      // row action/menu as-is. The compact device strip only switches the
+      // lower pane between this native browser and a remote device's sessions.
+      if (state.selectedDevice === MESH_LOCAL_DEVICE && typeof props.renderNativeWorkspace === 'function') {
+        const topRows = []
+        for (const node of nodes) {
+          const isLocal = node.nodeId === localId || (localId === '' && node.nodeId === MESH_LOCAL_DEVICE)
+          const key = isLocal ? MESH_LOCAL_DEVICE : node.nodeId
+          const count = isLocal ? localCount : (Array.isArray(tree?.sessions) ? tree.sessions.filter((row) => row.nodeId === node.nodeId).length : 0)
+          topRows.push(h('button', {
+            key, type: 'button', 'data-device-id': node.nodeId,
+            className: `ai-elf-mb-device-head${isLocal ? ' is-open' : ''}${node.online === false ? ' is-offline' : ''}`,
+            'aria-expanded': isLocal,
+            onClick: () => chooseDevice(key),
+          },
+          h('span', { className: 'ai-elf-mb-device-icon' },
+            h(MeshBrowserIcon, { name: isLocal ? 'computer' : (node.platform === 'android' ? 'devices' : 'computer'), size: 18 })),
+          h('span', { className: 'ai-elf-mb-device-body' },
+            h('span', { className: 'ai-elf-mb-device-name' }, isLocal ? (node.name || words.thisDevice) : (node.name || node.nodeId)),
+            h('span', { className: 'ai-elf-mb-device-meta' },
+              h('span', { className: `ai-elf-mb-dot ${node.online === false ? 'is-offline' : 'is-running'}` }),
+              isLocal ? `${words.thisDevice} · ${words.online}` : (node.online === false ? words.offline : words.online))),
+          h('span', { className: 'ai-elf-mb-count' }, words.sessions(count)),
+          h('span', { className: `ai-elf-mb-chevron${isLocal ? ' is-open' : ''}` }, h(MeshBrowserIcon, { name: 'chevron', size: 15 }))))
+        }
+        return h('div', { className: 'ai-elf-db-shell', 'data-ai-elf-devices': 'true' },
+          h('div', { className: 'ai-elf-db-top', role: 'navigation', 'aria-label': words.myDevices },
+            h('div', { className: 'ai-elf-mb-header' },
+              h('span', { className: 'ai-elf-mb-title' }, words.myDevices),
+              h('div', { className: 'ai-elf-mb-header-actions' },
+                h('button', {
+                  type: 'button', className: 'ai-elf-mb-icon-btn', title: words.refreshDevices, 'aria-label': words.refreshDevices,
+                  onClick: () => { publishMeshBrowser({ loading: true }); void meshBrowserRefresh?.() },
+                }, h(MeshBrowserIcon, { name: 'refresh', size: 15 })))),
+            state.error !== '' ? h('div', { className: 'ai-elf-mb-error', role: 'alert' }, state.error) : null,
+            ...topRows),
+          h('div', { className: 'ai-elf-db-native' }, props.renderNativeWorkspace()))
       }
 
       function renderSessionRow(row, options) {
@@ -972,12 +1018,44 @@ window.__ModuleLoader__.load({
         name: 'main', key: MESH_REMOTE_PANEL_ID,
         inject: () => ({ closeRemote: closeRemoteSession }),
       }, MeshRemoteSessionView))
-      ctx.slots.inject('sidebar.workspaces', () => ctx.slots.register({
-        name: 'sidebar.workspaces', priority: -100,
-        inject: () => ({
-          openLocalSession, startLocalSession, openRemoteSession, createRemoteSession, addLocalWorkspace,
-        }),
-      }, MeshDeviceBoundary))
+      const deviceActions = {
+        openLocalSession, startLocalSession, openRemoteSession, createRemoteSession, addLocalWorkspace,
+      }
+      // Keep the real WorkspaceBrowser installed and wrap its component in
+      // place. Re-registering into this single slot would remove all of the
+      // browser's child slots — including plugin-contributed workspace
+      // buttons — which is exactly what made the previous version feel empty.
+      // The wrapper forwards the renderer's complete native prop kit to both
+      // our device shell and the untouched built-in component.
+      ctx.slots.inject('sidebar.workspaces', () => {
+        const entries = ctx.slots.entries('sidebar.workspaces') || []
+        const entry = entries.find((item) => (item?.options?.priority ?? 0) === 0)
+        if (!entry || typeof entry.component !== 'function') return () => {}
+        const current = entry.component
+        const original = current.__aiElfOriginalWorkspaceBrowser || current
+        function MeshDeviceWorkspaceHost(props) {
+          return h(MeshDeviceBoundary, {
+            ...props, ...deviceActions,
+            renderNativeWorkspace: () => h(original, props),
+          })
+        }
+        MeshDeviceWorkspaceHost.__aiElfOriginalWorkspaceBrowser = original
+        MeshDeviceWorkspaceHost.__aiElfDeviceHost = true
+        entry.component = MeshDeviceWorkspaceHost
+        try {
+          const core = ctx.slots._core
+          const record = core?.records?.get('sidebar.workspaces')
+          if (record) core.markDirty('sidebar.workspaces', record)
+        } catch (_) {}
+        return () => {
+          if (entry.component === MeshDeviceWorkspaceHost) entry.component = original
+          try {
+            const core = ctx.slots._core
+            const record = core?.records?.get('sidebar.workspaces')
+            if (record) core.markDirty('sidebar.workspaces', record)
+          } catch (_) {}
+        }
+      })
     }
 
 
