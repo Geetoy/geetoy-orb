@@ -7466,6 +7466,8 @@
     }
   },
   "meshTitle": "互联",
+  "meshMyDevices": "我的设备",
+  "meshDeviceNoSessions": "这台设备还没有会话。",
   "meshSubtitle": "手机加入多设备互联",
   "meshIntro": "加入后可以在这台手机上查看、输入和停止其他设备的会话，也能让其他设备连接这台手机。",
   "meshEngineOff": "本机引擎未运行。",
