@@ -1,0 +1,31 @@
+{
+  "name": "ai-elf-device-browser",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Groups the desktop workspace sidebar by Interconnect device and opens controllable remote sessions in the main panel.",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "README.md"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-workspace"
+      ]
+    }
+  }
+}
