@@ -12941,6 +12941,52 @@ class L10nZh extends L10n {
   String get meshAuditKindRead => '读取';
 
   @override
+  String get meshControlTitle => '互联控制';
+
+  @override
+  String get meshControlSubtitle => '虚拟设备 · 调度所有设备';
+
+  @override
+  String get meshControlBadge => '虚拟';
+
+  @override
+  String get meshControlOpening => '正在打开互联控制…';
+
+  @override
+  String get meshControlNotLocal => '互联控制只在本机可用，请先切回本机。';
+
+  @override
+  String get meshControlNotConnected => '本机引擎尚未连接，请稍后再试。';
+
+  @override
+  String get meshControlInterrupted => '主机关联已改变，互联控制启动已中断，请重试。';
+
+  @override
+  String meshControlSavedSessionFailed(String error) {
+    return '无法读取或确认已保存的互联控制会话：$error';
+  }
+
+  @override
+  String meshControlCreateFailed(String error) {
+    return '没能创建互联控制会话：$error';
+  }
+
+  @override
+  String meshControlPresetCheckFailed(String error) {
+    return '已创建互联控制会话，但无法确认它是否使用 computer-use 预设：$error';
+  }
+
+  @override
+  String meshControlPresetUnavailable(String preset) {
+    return '互联控制需要 computer-use 预设，但本机会话实际使用的是 $preset。';
+  }
+
+  @override
+  String meshControlSendFailed(String error) {
+    return '互联控制会话已创建，但调度简报发送失败：$error';
+  }
+
+  @override
   String get modeSheetTitle => '模式';
 
   @override

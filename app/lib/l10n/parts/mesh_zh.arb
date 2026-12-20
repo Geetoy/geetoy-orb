@@ -108,5 +108,52 @@
   "meshAuditKindTransfer": "传输",
   "meshAuditKindManage": "变更",
   "meshAuditKindExec": "命令",
-  "meshAuditKindRead": "读取"
+  "meshAuditKindRead": "读取",
+  "meshControlTitle": "互联控制",
+  "meshControlSubtitle": "虚拟设备 · 调度所有设备",
+  "meshControlBadge": "虚拟",
+  "meshControlOpening": "正在打开互联控制…",
+  "meshControlNotLocal": "互联控制只在本机可用，请先切回本机。",
+  "meshControlNotConnected": "本机引擎尚未连接，请稍后再试。",
+  "meshControlInterrupted": "主机关联已改变，互联控制启动已中断，请重试。",
+  "meshControlSavedSessionFailed": "无法读取或确认已保存的互联控制会话：{error}",
+  "@meshControlSavedSessionFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "meshControlCreateFailed": "没能创建互联控制会话：{error}",
+  "@meshControlCreateFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "meshControlPresetCheckFailed": "已创建互联控制会话，但无法确认它是否使用 computer-use 预设：{error}",
+  "@meshControlPresetCheckFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "meshControlPresetUnavailable": "互联控制需要 computer-use 预设，但本机会话实际使用的是 {preset}。",
+  "@meshControlPresetUnavailable": {
+    "placeholders": {
+      "preset": {
+        "type": "String"
+      }
+    }
+  },
+  "meshControlSendFailed": "互联控制会话已创建，但调度简报发送失败：{error}",
+  "@meshControlSendFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  }
 }

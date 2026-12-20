@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../l10n/l10n.dart';
 import '../../../state/drawer_view_state.dart';
+import '../../../state/interconnect_control_state.dart';
 import '../../../state/mesh_drawer_state.dart';
 import '../../../state/mesh_state.dart';
 import '../../common/empty_view.dart';
@@ -17,11 +18,15 @@ import '../../theme/motion.dart';
 /// from the Mesh tree. Choosing a device swaps the area below this list from
 /// the regular local session list to that peer's sessions (or back).
 class MeshDevicesSection extends ConsumerWidget {
-  const MeshDevicesSection({super.key});
+  const MeshDevicesSection({super.key, this.onClose});
+
+  /// Closes the drawer after Interconnect Control opened a local conversation.
+  final VoidCallback? onClose;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
+    final control = ref.watch(interconnectControlProvider);
     final selected = ref.watch(drawerMeshDeviceProvider);
     final snapshot = ref.watch(drawerMeshDataProvider).value;
     final peers = [...?snapshot?.tree?.peers]
@@ -47,6 +52,15 @@ class MeshDevicesSection extends ConsumerWidget {
       ref.read(drawerMeshDeviceProvider.notifier).select(nodeId);
     }
 
+    Future<void> openControl() async {
+      final opened = await ref.read(interconnectControlProvider.notifier).open();
+      if (!opened || !context.mounted) return;
+      // The control entry is not a Mesh node: opening its local conversation
+      // returns the device list to the real local node, never selects a peer.
+      ref.read(drawerMeshDeviceProvider.notifier).select(drawerLocalDeviceId);
+      onClose?.call();
+    }
+
     return Padding(
       padding: const EdgeInsets.fromLTRB(10, 4, 10, 6),
       child: Column(
@@ -62,6 +76,45 @@ class MeshDevicesSection extends ConsumerWidget {
                   ),
             ),
           ),
+          _InterconnectControlRow(
+            key: const ValueKey('drawer-device-interconnect-control'),
+            opening: control.opening,
+            onTap: control.opening ? null : () => unawaited(openControl()),
+          ),
+          if (control.opening)
+            Padding(
+              key: const ValueKey('drawer-interconnect-control-status'),
+              padding: const EdgeInsets.fromLTRB(10, 0, 10, 6),
+              child: Semantics(
+                liveRegion: true,
+                child: Text(
+                  l10n.meshControlOpening,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                ),
+              ),
+            )
+          else if (control.failure case final failure?)
+            Container(
+              key: const ValueKey('drawer-interconnect-control-error'),
+              margin: const EdgeInsets.fromLTRB(2, 0, 2, 6),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.error.withValues(alpha: 0.08),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Semantics(
+                liveRegion: true,
+                child: Text(
+                  _interconnectControlFailureText(l10n, failure),
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: Theme.of(context).colorScheme.error,
+                        height: 1.4,
+                      ),
+                ),
+              ),
+            ),
           _DeviceRow(
             key: const ValueKey('drawer-device-local'),
             icon: AppIcons.phoneStorage,
@@ -83,6 +136,96 @@ class MeshDevicesSection extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// The pinned virtual control device. It borrows the device row's shape and
+/// typography but deliberately has no Mesh id, online dot, selection fill or
+/// disclosure chevron.
+class _InterconnectControlRow extends StatelessWidget {
+  const _InterconnectControlRow({super.key, required this.opening, required this.onTap});
+
+  final bool opening;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 2),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(12),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(10, 8, 8, 8),
+            child: Row(
+              children: [
+                Icon(AppIcons.workflow, size: 20, color: scheme.primary),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        l10n.meshControlTitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w500),
+                      ),
+                      const SizedBox(height: 1),
+                      Text(
+                        l10n.meshControlSubtitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+                      ),
+                    ],
+                  ),
+                ),
+                if (opening) ...[
+                  SizedBox.square(
+                    dimension: 14,
+                    child: CircularProgressIndicator(strokeWidth: 2, color: scheme.primary),
+                  ),
+                  const SizedBox(width: 8),
+                ],
+                Container(
+                  key: const ValueKey('drawer-interconnect-control-badge'),
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: scheme.primary.withValues(alpha: scheme.brightness == Brightness.dark ? 0.18 : 0.09),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    l10n.meshControlBadge,
+                    style: theme.textTheme.labelSmall?.copyWith(color: scheme.primary, fontWeight: FontWeight.w600),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+String _interconnectControlFailureText(L10n l10n, InterconnectControlFailure failure) {
+  final detail = failure.detail ?? '';
+  return switch (failure.kind) {
+    InterconnectControlFailureKind.notLocal => l10n.meshControlNotLocal,
+    InterconnectControlFailureKind.notConnected => l10n.meshControlNotConnected,
+    InterconnectControlFailureKind.interrupted => l10n.meshControlInterrupted,
+    InterconnectControlFailureKind.savedSession => l10n.meshControlSavedSessionFailed(detail),
+    InterconnectControlFailureKind.create => l10n.meshControlCreateFailed(detail),
+    InterconnectControlFailureKind.presetCheck => l10n.meshControlPresetCheckFailed(detail),
+    InterconnectControlFailureKind.presetUnavailable => l10n.meshControlPresetUnavailable(detail),
+    InterconnectControlFailureKind.send => l10n.meshControlSendFailed(detail),
+  };
 }
 
 class _DeviceRow extends StatelessWidget {

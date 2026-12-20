@@ -13665,6 +13665,54 @@ class L10nEn extends L10n {
   String get meshAuditKindRead => 'Read';
 
   @override
+  String get meshControlTitle => 'Interconnect Control';
+
+  @override
+  String get meshControlSubtitle => 'Virtual device · orchestrate all devices';
+
+  @override
+  String get meshControlBadge => 'Virtual';
+
+  @override
+  String get meshControlOpening => 'Opening Interconnect Control…';
+
+  @override
+  String get meshControlNotLocal =>
+      'Interconnect Control is only available on this phone. Switch back to this phone first.';
+
+  @override
+  String get meshControlNotConnected => 'The local engine is not connected yet. Try again shortly.';
+
+  @override
+  String get meshControlInterrupted =>
+      'Starting Interconnect Control was interrupted because the host connection changed. Try again.';
+
+  @override
+  String meshControlSavedSessionFailed(String error) {
+    return 'Could not read or verify the saved Interconnect Control session: $error';
+  }
+
+  @override
+  String meshControlCreateFailed(String error) {
+    return 'Could not create the Interconnect Control session: $error';
+  }
+
+  @override
+  String meshControlPresetCheckFailed(String error) {
+    return 'The Interconnect Control session was created, but its computer-use preset could not be confirmed: $error';
+  }
+
+  @override
+  String meshControlPresetUnavailable(String preset) {
+    return 'Interconnect Control requires the computer-use preset, but the local session is using $preset.';
+  }
+
+  @override
+  String meshControlSendFailed(String error) {
+    return 'The Interconnect Control session was created, but its briefing could not be sent: $error';
+  }
+
+  @override
   String get modeSheetTitle => 'Mode';
 
   @override

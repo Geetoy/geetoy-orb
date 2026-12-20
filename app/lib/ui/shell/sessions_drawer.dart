@@ -215,7 +215,7 @@ class SessionsDrawer extends ConsumerWidget {
             Future<void>.delayed(AppMotion.slow, onClose);
           },
         ),
-      if (deviceMode) const MeshDevicesSection(),
+      if (deviceMode) MeshDevicesSection(onClose: onClose),
       // The workspace switcher (once the host's workspace list has
       // arrived) and the list's options, then the status filters. With no
       // switcher the options sit beside the search bar instead of alone on an

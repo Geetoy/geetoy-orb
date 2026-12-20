@@ -24060,6 +24060,78 @@ abstract class L10n {
   /// **'读取'**
   String get meshAuditKindRead;
 
+  /// No description provided for @meshControlTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'互联控制'**
+  String get meshControlTitle;
+
+  /// No description provided for @meshControlSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'虚拟设备 · 调度所有设备'**
+  String get meshControlSubtitle;
+
+  /// No description provided for @meshControlBadge.
+  ///
+  /// In zh, this message translates to:
+  /// **'虚拟'**
+  String get meshControlBadge;
+
+  /// No description provided for @meshControlOpening.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在打开互联控制…'**
+  String get meshControlOpening;
+
+  /// No description provided for @meshControlNotLocal.
+  ///
+  /// In zh, this message translates to:
+  /// **'互联控制只在本机可用，请先切回本机。'**
+  String get meshControlNotLocal;
+
+  /// No description provided for @meshControlNotConnected.
+  ///
+  /// In zh, this message translates to:
+  /// **'本机引擎尚未连接，请稍后再试。'**
+  String get meshControlNotConnected;
+
+  /// No description provided for @meshControlInterrupted.
+  ///
+  /// In zh, this message translates to:
+  /// **'主机关联已改变，互联控制启动已中断，请重试。'**
+  String get meshControlInterrupted;
+
+  /// No description provided for @meshControlSavedSessionFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'无法读取或确认已保存的互联控制会话：{error}'**
+  String meshControlSavedSessionFailed(String error);
+
+  /// No description provided for @meshControlCreateFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'没能创建互联控制会话：{error}'**
+  String meshControlCreateFailed(String error);
+
+  /// No description provided for @meshControlPresetCheckFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'已创建互联控制会话，但无法确认它是否使用 computer-use 预设：{error}'**
+  String meshControlPresetCheckFailed(String error);
+
+  /// No description provided for @meshControlPresetUnavailable.
+  ///
+  /// In zh, this message translates to:
+  /// **'互联控制需要 computer-use 预设，但本机会话实际使用的是 {preset}。'**
+  String meshControlPresetUnavailable(String preset);
+
+  /// No description provided for @meshControlSendFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'互联控制会话已创建，但调度简报发送失败：{error}'**
+  String meshControlSendFailed(String error);
+
   /// No description provided for @modeSheetTitle.
   ///
   /// In zh, this message translates to:

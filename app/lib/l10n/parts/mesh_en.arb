@@ -108,5 +108,52 @@
   "meshAuditKindTransfer": "Transfer",
   "meshAuditKindManage": "Manage",
   "meshAuditKindExec": "Command",
-  "meshAuditKindRead": "Read"
+  "meshAuditKindRead": "Read",
+  "meshControlTitle": "Interconnect Control",
+  "meshControlSubtitle": "Virtual device · orchestrate all devices",
+  "meshControlBadge": "Virtual",
+  "meshControlOpening": "Opening Interconnect Control…",
+  "meshControlNotLocal": "Interconnect Control is only available on this phone. Switch back to this phone first.",
+  "meshControlNotConnected": "The local engine is not connected yet. Try again shortly.",
+  "meshControlInterrupted": "Starting Interconnect Control was interrupted because the host connection changed. Try again.",
+  "meshControlSavedSessionFailed": "Could not read or verify the saved Interconnect Control session: {error}",
+  "@meshControlSavedSessionFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "meshControlCreateFailed": "Could not create the Interconnect Control session: {error}",
+  "@meshControlCreateFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "meshControlPresetCheckFailed": "The Interconnect Control session was created, but its computer-use preset could not be confirmed: {error}",
+  "@meshControlPresetCheckFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "meshControlPresetUnavailable": "Interconnect Control requires the computer-use preset, but the local session is using {preset}.",
+  "@meshControlPresetUnavailable": {
+    "placeholders": {
+      "preset": {
+        "type": "String"
+      }
+    }
+  },
+  "meshControlSendFailed": "The Interconnect Control session was created, but its briefing could not be sent: {error}",
+  "@meshControlSendFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  }
 }
