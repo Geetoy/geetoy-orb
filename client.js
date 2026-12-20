@@ -45,6 +45,13 @@ window.__ModuleLoader__.load({
     // loopback Orb Mesh bridge and open the read/prompt/cancel pane below.
     const MESH_REMOTE_PANEL_ID = 'ai-elf-mesh-remote'
     const MESH_LOCAL_DEVICE = '__self__'
+    const MESH_CONTROL_WELCOME = [
+      '你是「互联控制」，用户的跨设备调度助手。你不是只能聊天的普通助手：用户在这里告诉你要在手机、电脑、平板之间查找、整理或传送资源。',
+      '你可以使用互联/远程工具：remote_fs_roots、remote_fs_list、remote_fs_search、remote_fs_read、remote_fs_copy、remote_exec，以及 device_agent、device_agent_devices、device_agent_status、device_agent_stop。先确认哪些设备在线；用中文简要说明计划后直接调用工具，不要只给操作建议。',
+      '当用户说“从某个会话里找某张照片/文件”时，先在对应设备的会话记录里定位来源：可用只读的 remote_fs_search 搜索 DSH 的 session 日志/工作区，或派 device_agent 到该设备只读查找自己的会话历史；找到确切路径后确认文件存在和大小。不要凭空编造会话、文件路径或传送结果。',
+      '要传送已有文件时优先用 remote_fs_copy：填写 from_device、from_path、to_device、to_path。目标先选对方常用下载/接收目录（remote_fs_roots 可查），文件名冲突时先询问用户，不要覆盖原文件。若目标设备还需要打开或处理文件，可派 device_agent 并附上本地文件路径。复制或写文件的工具会弹确认卡，请先用一句话说清来源设备、来源会话/路径、目标设备和目标位置，再调用；用户拒绝或设备离线时停止并说明。',
+      '可以读取或总结各设备会话、继续某个会话或让 device_agent 做后续任务；完成后报告查到什么、来自哪台设备哪个会话、发送到了哪里、是否成功。不要读取密码/验证码，不执行与用户要求无关的修改。',
+    ].join('\n')
     const meshBrowserListeners = new Set()
     let meshBrowserRefresh = null
     let meshBrowserState = {
@@ -93,6 +100,10 @@ window.__ModuleLoader__.load({
         refresh: '刷新',
         refreshDevices: '刷新设备与会话',
         addWorkspace: '添加工作区',
+        controlTitle: '互联控制',
+        controlSubtitle: '虚拟设备 · 调度所有设备',
+        controlOpening: '正在打开互联控制…',
+        controlBadge: '虚拟',
         search: '搜索设备、工作区或会话…',
         loading: '正在读取互联设备…',
         loadError: '读取互联设备失败',
@@ -138,6 +149,10 @@ window.__ModuleLoader__.load({
         refresh: 'Refresh',
         refreshDevices: 'Refresh devices and sessions',
         addWorkspace: 'Add workspace',
+        controlTitle: 'Interconnect Control',
+        controlSubtitle: 'Virtual device · orchestrate all devices',
+        controlOpening: 'Opening Interconnect Control…',
+        controlBadge: 'Virtual',
         search: 'Search devices, workspaces or sessions…',
         loading: 'Reading interconnect devices…',
         loadError: 'Could not load interconnect devices',
@@ -251,6 +266,15 @@ window.__ModuleLoader__.load({
       if (name === 'chevron') {
         return h('svg', common, h('path', { d: 'm8 10 4 4 4-4' }))
       }
+      if (name === 'hub') {
+        return h('svg', common,
+          h('circle', { cx: 12, cy: 12, r: 2.6 }),
+          h('circle', { cx: 5, cy: 6, r: 1.5 }),
+          h('circle', { cx: 19, cy: 6, r: 1.5 }),
+          h('circle', { cx: 5, cy: 18, r: 1.5 }),
+          h('circle', { cx: 19, cy: 18, r: 1.5 }),
+          h('path', { d: 'm7 7.7 3 2.7m7-2.7-3 2.7M7 16.3l3-2.7m7 2.7-3-2.7' }))
+      }
       return h('svg', common, h('circle', { cx: 12, cy: 12, r: 8 }))
     }
 
@@ -273,6 +297,11 @@ window.__ModuleLoader__.load({
 .ai-elf-mb-scroll { flex:1 1 auto; min-height:0; overflow-y:auto; overflow-x:hidden; padding:0 0 12px; scrollbar-width:thin; }
 .ai-elf-mb-device { margin:0 0 2px; }
 .ai-elf-mb-device-head { box-sizing:border-box; width:100%; display:flex; align-items:center; gap:8px; padding:8px 8px 8px 9px; border:0; border-radius:11px; background:transparent; color:inherit; text-align:left; font:inherit; cursor:pointer; transition:background .12s ease; }
+.ai-elf-mb-control { margin:0 0 5px; border:1px solid color-mix(in srgb,var(--dsw-alias-button-info-fill,#2f6fed) 27%,transparent); background:color-mix(in srgb,var(--dsw-alias-button-info-fill,#2f6fed) 7%,transparent); }
+.ai-elf-mb-device-head.ai-elf-mb-control:hover { background:color-mix(in srgb,var(--dsw-alias-button-info-fill,#2f6fed) 13%,transparent); }
+.ai-elf-mb-control .ai-elf-mb-device-icon { color:var(--dsw-alias-label-primary-inverted,#fff); background:linear-gradient(140deg,var(--dsw-alias-button-info-fill,#2f6fed),color-mix(in srgb,var(--dsw-alias-button-info-fill,#2f6fed) 55%,#7b61ff)); }
+.ai-elf-mb-control .ai-elf-mb-count { color:var(--dsw-alias-button-info-fill,#2f6fed); background:color-mix(in srgb,var(--dsw-alias-button-info-fill,#2f6fed) 11%,transparent); }
+.ai-elf-mb-control[disabled] { cursor:progress; opacity:.75; }
 .ai-elf-mb-device-head:hover { background:var(--dsw-alias-interactive-bg-hover,rgba(127,127,127,.13)); }
 .ai-elf-mb-device-head.is-open { background:color-mix(in srgb,var(--dsw-alias-button-info-fill,#2f6fed) 10%,transparent); }
 .ai-elf-mb-device-icon { flex:none; display:flex; align-items:center; justify-content:center; width:29px; height:29px; border-radius:8px; color:var(--dsw-alias-button-info-fill,#2f6fed); background:color-mix(in srgb,var(--dsw-alias-button-info-fill,#2f6fed) 11%,transparent); }
@@ -351,7 +380,7 @@ window.__ModuleLoader__.load({
       const {
         wide, expandSidebar, useSessions, useWorkspaces, usePanelInfo,
         openLocalSession: openLocal, startLocalSession: startLocal, openRemoteSession: openRemote,
-        createRemoteSession, addLocalWorkspace,
+        createRemoteSession, addLocalWorkspace, startInterconnectControl,
       } = props
       const words = meshBrowserWords()
       const state = useMeshBrowserState()
@@ -360,6 +389,8 @@ window.__ModuleLoader__.load({
       const activePanelId = usePanelInfo((info) => info.activePanelId)
       const [collapsed, setCollapsed] = React.useState({})
       const [queryText, setQueryText] = React.useState('')
+      const [controlPending, setControlPending] = React.useState(null)
+      const [controlOpening, setControlOpening] = React.useState(false)
 
       React.useEffect(() => {
         let alive = true
@@ -405,6 +436,27 @@ window.__ModuleLoader__.load({
           if (meshBrowserRefresh === refresh) meshBrowserRefresh = null
         }
       }, [])
+
+      React.useEffect(() => {
+        if (!controlPending) return
+        const rows = list?.byId || {}
+        const added = Object.keys(rows).filter((id) => !controlPending.includes(id)
+          && rows[id]?.origin !== 'subagent' && rows[id]?.origin !== 'side')
+        if (added.length === 0) return
+        added.sort((left, right) => (rows[right]?.updatedAt || 0) - (rows[left]?.updatedAt || 0))
+        try {
+          const nodeId = state.status?.node?.nodeId || 'local'
+          window.localStorage?.setItem(`ai-elf-interconnect-control:${nodeId}`, added[0])
+        } catch (_) {}
+        setControlPending(null)
+        setControlOpening(false)
+      }, [list, controlPending])
+
+      React.useEffect(() => {
+        if (!controlOpening) return undefined
+        const timer = setTimeout(() => { setControlPending(null); setControlOpening(false) }, 12000)
+        return () => clearTimeout(timer)
+      }, [controlOpening])
 
       if (wide === false) {
         if (typeof props.renderNativeWorkspace === 'function') return props.renderNativeWorkspace()
@@ -456,13 +508,58 @@ window.__ModuleLoader__.load({
         publishMeshBrowser({ selectedDevice: state.selectedDevice === key ? null : key })
       }
 
+      async function openInterconnectControl() {
+        const nodeKey = localId || 'local'
+        const storageKey = `ai-elf-interconnect-control:${nodeKey}`
+        let stored = ''
+        try { stored = window.localStorage?.getItem(storageKey) || '' } catch (_) {}
+        if (stored !== '' && list?.byId?.[stored]) {
+          void openLocal(stored)
+          return
+        }
+        if (controlOpening) return
+        const workspaceId = (localItems.find((workspace) => String(workspace.title || '').trim() === '互联控制')
+          || localItems.find((workspace) => String(workspace.title || '').trim() === 'dsh_orb')
+          || localItems[0])?.workspaceId
+        if (!workspaceId || typeof startInterconnectControl !== 'function') {
+          publishMeshBrowser({ error: '没有可用于互联控制的本机工作区。' })
+          return
+        }
+        setControlOpening(true)
+        try {
+          const sessionId = await startInterconnectControl(workspaceId, MESH_CONTROL_WELCOME)
+          if (typeof sessionId === 'string' && sessionId !== '') {
+            try { window.localStorage?.setItem(storageKey, sessionId) } catch (_) {}
+          }
+          setControlPending(null)
+          setControlOpening(false)
+        } catch (error) {
+          setControlPending(null)
+          setControlOpening(false)
+          publishMeshBrowser({ error: meshBrowserErrorMessage(error) })
+        }
+      }
+
+      const controlRow = h('button', {
+        key: 'ai-elf-interconnect-control', type: 'button',
+        className: 'ai-elf-mb-device-head ai-elf-mb-control',
+        title: words.controlTitle, 'aria-label': words.controlTitle,
+        'data-ai-elf-control': 'true', disabled: controlOpening,
+        onClick: () => { void openInterconnectControl() },
+      },
+      h('span', { className: 'ai-elf-mb-device-icon' }, h(MeshBrowserIcon, { name: 'hub', size: 19 })),
+      h('span', { className: 'ai-elf-mb-device-body' },
+        h('span', { className: 'ai-elf-mb-device-name' }, controlOpening ? words.controlOpening : words.controlTitle),
+        h('span', { className: 'ai-elf-mb-device-meta' }, words.controlSubtitle)),
+      h('span', { className: 'ai-elf-mb-count' }, words.controlBadge))
+
       // The local device keeps DSH's real WorkspaceBrowser below the device
       // strip. That restores every built-in toolbar action (batch delete, full
       // text search, view options, add workspace) and every plugin-contributed
       // row action/menu as-is. The compact device strip only switches the
       // lower pane between this native browser and a remote device's sessions.
       if (state.selectedDevice === MESH_LOCAL_DEVICE && typeof props.renderNativeWorkspace === 'function') {
-        const topRows = []
+        const topRows = [controlRow]
         for (const node of nodes) {
           const isLocal = node.nodeId === localId || (localId === '' && node.nodeId === MESH_LOCAL_DEVICE)
           const key = isLocal ? MESH_LOCAL_DEVICE : node.nodeId
@@ -641,7 +738,7 @@ window.__ModuleLoader__.load({
           type: 'search', className: 'ai-elf-mb-search', placeholder: words.search, 'aria-label': words.search,
           value: queryText, onChange: (event) => setQueryText(event.target.value),
         }),
-        h('div', { className: 'ai-elf-mb-scroll' }, content))
+        h('div', { className: 'ai-elf-mb-scroll' }, controlRow, content))
     }
 
     function meshContentText(content) {
@@ -1010,6 +1107,23 @@ window.__ModuleLoader__.load({
           publishMeshBrowser({ error: meshBrowserErrorMessage(error) })
         }
       }
+      async function startInterconnectControl(workspaceId, prompt) {
+        const api = workspaceService()
+        if (!api || typeof api.connectWorkspace !== 'function' || typeof api.openSession !== 'function') {
+          throw new Error('互联控制需要当前 DSH 已加载工作区服务。')
+        }
+        const sessionId = await api.connectWorkspace(workspaceId, { agentPreset: 'computer-use' })
+        if (typeof sessionId !== 'string' || sessionId === '') throw new Error('没能创建互联控制会话。')
+        let sessions
+        try { sessions = ctx.get('sessions') } catch (_) {}
+        if (!sessions || typeof sessions.using !== 'function') throw new Error('互联控制需要会话服务。')
+        const result = await sessions.using(sessionId, { source: 'workspaceOperation' }, async (reference) => {
+          return await reference.binding.session.prompt([{ type: 'text', text: prompt }], 'queue')
+        })
+        if (result && result.ok === false) throw new Error(result.error?.message || '互联控制启动消息发送失败。')
+        api.openSession(sessionId)
+        return sessionId
+      }
       function closeRemoteSession() {
         selectConversation()
         publishMeshBrowser({ selectedDevice: MESH_LOCAL_DEVICE })
@@ -1019,7 +1133,7 @@ window.__ModuleLoader__.load({
         inject: () => ({ closeRemote: closeRemoteSession }),
       }, MeshRemoteSessionView))
       const deviceActions = {
-        openLocalSession, startLocalSession, openRemoteSession, createRemoteSession, addLocalWorkspace,
+        openLocalSession, startLocalSession, openRemoteSession, createRemoteSession, addLocalWorkspace, startInterconnectControl,
       }
       // Keep the real WorkspaceBrowser installed and wrap its component in
       // place. Re-registering into this single slot would remove all of the
