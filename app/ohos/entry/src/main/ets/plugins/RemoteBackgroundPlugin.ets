@@ -11,7 +11,6 @@ import { prepareRemoteAudioAgent, RemoteAudioTask } from './RemoteAudioTask';
 export default class RemoteBackgroundPlugin implements FlutterPlugin, MethodCallHandler {
   private readonly context: common.UIAbilityContext;
   private channel?: MethodChannel;
-  private active: boolean = false;
   private background: boolean = false;
   private requestId: number = -1;
   private audioEnabled: boolean = false;
@@ -37,10 +36,18 @@ export default class RemoteBackgroundPlugin implements FlutterPlugin, MethodCall
     if (call.method !== 'setRemoteActive' && call.method !== 'setRemoteAudio') { result.notImplemented(); return; }
     if (typeof call.args !== 'boolean') { result.error('bad_args', 'Expected a boolean.', null); return; }
     const enabled = call.args === true;
-    if (call.method === 'setRemoteActive') this.active = enabled;
-    else this.audioEnabled = enabled;
-    if (this.active && this.audioEnabled) this.prepareAudio();
-    else {
+    if (call.method === 'setRemoteActive') {
+      // Kept for the shared Flutter API. Local DSH/mesh keeps the same app
+      // process alive too, so the opt-in silent-audio task no longer depends
+      // on having an SSH / DSH Remote host selected.
+      result.success(null);
+      return;
+    }
+    this.audioEnabled = enabled;
+    if (this.audioEnabled) {
+      if (this.background) this.startAudio();
+      else this.prepareAudio();
+    } else {
       this.stopAudio();
       this.release();
     }
@@ -50,7 +57,12 @@ export default class RemoteBackgroundPlugin implements FlutterPlugin, MethodCall
   onBackground(): void {
     if (this.background) return;
     this.background = true;
-    if (!this.active || !this.audioEnabled) return;
+    if (!this.audioEnabled) return;
+    this.startAudio();
+  }
+
+  private startAudio(): void {
+    if (!this.audioEnabled || this.audioTask !== undefined) return;
     // Keep the app scheduled while the audio task is being granted.
     this.requestDelay();
     const agent = this.audioAgent ?? prepareRemoteAudioAgent(this.context);
@@ -83,14 +95,13 @@ export default class RemoteBackgroundPlugin implements FlutterPlugin, MethodCall
   }
 
   stop(): void {
-    this.active = false;
     this.audioEnabled = false;
     this.stopAudio();
     this.release();
   }
 
   private prepareAudio(): void {
-    if (!this.background && this.active && this.audioEnabled && this.audioAgent === undefined) {
+    if (!this.background && this.audioEnabled && this.audioAgent === undefined) {
       this.audioAgent = prepareRemoteAudioAgent(this.context);
     }
   }
