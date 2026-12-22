@@ -1,0 +1,22 @@
+﻿[
+    {
+        "File":  "ai-elf-0.2.1-ohos-signed-interconnect-control-r7.hap.part000",
+        "Bytes":  45000000,
+        "SHA256":  "c9300fd13bb5483a9c3f013d9c69606d918b6ab57650ce1f1f00cb88dc93e5aa"
+    },
+    {
+        "File":  "ai-elf-0.2.1-ohos-signed-interconnect-control-r7.hap.part001",
+        "Bytes":  45000000,
+        "SHA256":  "dbe9ae7882679aaf50d67e4326e49206e40aae8e7a21eae7d1ac1de690ef1207"
+    },
+    {
+        "File":  "ai-elf-0.2.1-ohos-signed-interconnect-control-r7.hap.part002",
+        "Bytes":  45000000,
+        "SHA256":  "8f770d705948df570d8fc1bc2db8ae100ef2c7fe6b13e917082d64bf1712d40e"
+    },
+    {
+        "File":  "ai-elf-0.2.1-ohos-signed-interconnect-control-r7.hap.part003",
+        "Bytes":  6673458,
+        "SHA256":  "f9f85c0fbf50560bec87ba6eae70bca1d6b5e76a2b4ea74d35120092f03d6f94"
+    }
+]

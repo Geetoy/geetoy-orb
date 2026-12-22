@@ -1,0 +1,6 @@
+# Reassembled local artifacts and private credentials never belong in the public suite branch.
+*.hap
+.credentials*
+.env
+*.key
+*.p12
