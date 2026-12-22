@@ -31,6 +31,16 @@ delegated work. Cross-device copies and writes keep the existing approval
 cards. This first version adds the pinned entry to the desktop sidebar; the
 native phone/tablet clients are not updated yet.
 
+### Cold-start reliability (0.2.1)
+
+The sidebar wrapper subscribes to `sidebar.workspaces` occupant changes before
+it attempts to wrap the built-in browser. Earlier versions tried once during
+plugin injection; if the linked plugin initialized before the built-in
+occupant was registered (a normal cold-start order), the device strip stayed
+absent until a hot reload happened. 0.2.1 keeps watching the slot, wraps the
+first priority-zero non-device occupant when it arrives, and restores exactly
+that component on unload.
+
 The plugin never stores credentials or session contents. It calls the existing
 authenticated loopback routes of the `ai-elf` host. It targets DSH
 0.3.0-rc.4's `sidebar.workspaces` registration shape; disabling or removing the

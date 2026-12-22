@@ -1,4 +1,4 @@
-# DSH 一键迁移包 0.1.0（Windows x64）
+# DSH 一键迁移包 0.1.1（Windows x64）
 
 这是给 DeepSeek Harness Desktop **0.3.0-rc.4 / Windows x64** 制作的预配置迁移包。它把来源电脑的主题、默认模型、权限、Agent 预设、界面偏好和已安装插件打包，在新电脑上一次性恢复，不必逐个安装插件。
 
@@ -22,7 +22,7 @@ powershell -ExecutionPolicy Bypass -File ".\Restore-DshSetup.ps1" -DshRoot "E:\D
 
 - 你的 `cordis.patch.yml` 设置：深色主题、默认模型与推理强度、默认 Agent 预设、默认权限、CUA、UI 偏好等
 - 已安装插件清单及精确版本：`ai-elf`、`ai-elf-device-browser`、`dshmarket`、`dsh-mnemon`、`dsh-island`、`dsh-claude-preset`、`dsh-context`、`dsh-boot-suite`、`better-dsh-session-deletetool`、`dsh-pet`、`@local/dsh-scratchpad`
-- 本机定制插件已打包进 `plugins/`：`ai-elf-0.3.5-aielf.18.tgz`、`ai-elf-device-browser-0.2.0.tgz`、`local-dsh-scratchpad-1.0.0.tgz`，不再引用来源电脑的 F:/C: 路径
+- 本机定制插件已打包进 `plugins/`：`ai-elf-0.3.5-aielf.18.tgz`、`ai-elf-device-browser-0.2.1.tgz`、`local-dsh-scratchpad-1.0.0.tgz`，不再引用来源电脑的 F:/C: 路径
 - 语音与唤醒偏好（`orb-voice.json`，密钥字段已清空）
 - 权限偏好、框选工具栏、文本选择工具、毫分坐标等小型设置
 - 自定义头像（`orb-avatar`）

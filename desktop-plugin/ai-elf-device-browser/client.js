@@ -1142,32 +1142,59 @@ window.__ModuleLoader__.load({
       // The wrapper forwards the renderer's complete native prop kit to both
       // our device shell and the untouched built-in component.
       ctx.slots.inject('sidebar.workspaces', () => {
-        const entries = ctx.slots.entries('sidebar.workspaces') || []
-        const entry = entries.find((item) => (item?.options?.priority ?? 0) === 0)
-        if (!entry || typeof entry.component !== 'function') return () => {}
-        const current = entry.component
-        const original = current.__aiElfOriginalWorkspaceBrowser || current
-        function MeshDeviceWorkspaceHost(props) {
-          return h(MeshDeviceBoundary, {
-            ...props, ...deviceActions,
-            renderNativeWorkspace: () => h(original, props),
-          })
-        }
-        MeshDeviceWorkspaceHost.__aiElfOriginalWorkspaceBrowser = original
-        MeshDeviceWorkspaceHost.__aiElfDeviceHost = true
-        entry.component = MeshDeviceWorkspaceHost
-        try {
-          const core = ctx.slots._core
-          const record = core?.records?.get('sidebar.workspaces')
-          if (record) core.markDirty('sidebar.workspaces', record)
-        } catch (_) {}
-        return () => {
-          if (entry.component === MeshDeviceWorkspaceHost) entry.component = original
+        const key = 'sidebar.workspaces'
+        const core = ctx.slots._core
+        let wrappedEntry = null
+        let wrappedComponent = null
+        let originalComponent = null
+        function markDirty() {
           try {
-            const core = ctx.slots._core
-            const record = core?.records?.get('sidebar.workspaces')
-            if (record) core.markDirty('sidebar.workspaces', record)
+            const record = core?.records?.get(key)
+            if (record) core.markDirty(key, record)
           } catch (_) {}
+        }
+        // Cold-start order is not guaranteed: our linked plugin's inject
+        // callback can run while this single slot is declared but before the
+        // built-in WorkspaceBrowser registers its occupant. Keep watching the
+        // slot until that occupant exists instead of giving up once and
+        // relying on a later HMR event. HMR used to hide this race.
+        function syncOccupant() {
+          const entries = ctx.slots.entries(key) || []
+          if (wrappedEntry && wrappedComponent && entries.includes(wrappedEntry) && wrappedEntry.component === wrappedComponent) return
+          wrappedEntry = null
+          wrappedComponent = null
+          originalComponent = null
+          const entry = entries.find((item) => (item?.options?.priority ?? 0) === 0
+            && typeof item.component === 'function' && !item.component.__aiElfDeviceHost)
+          if (!entry) return
+          const current = entry.component
+          const original = current.__aiElfOriginalWorkspaceBrowser || current
+          function MeshDeviceWorkspaceHost(props) {
+            return h(MeshDeviceBoundary, {
+              ...props, ...deviceActions,
+              renderNativeWorkspace: () => h(original, props),
+            })
+          }
+          MeshDeviceWorkspaceHost.__aiElfOriginalWorkspaceBrowser = original
+          MeshDeviceWorkspaceHost.__aiElfDeviceHost = true
+          entry.component = MeshDeviceWorkspaceHost
+          wrappedEntry = entry
+          wrappedComponent = MeshDeviceWorkspaceHost
+          originalComponent = original
+          markDirty()
+        }
+        let unsubscribe = null
+        if (core && typeof core.subscribe === 'function') {
+          unsubscribe = core.subscribe(key, syncOccupant)
+        }
+        syncOccupant()
+        return () => {
+          if (typeof unsubscribe === 'function') unsubscribe()
+          if (wrappedEntry && wrappedComponent && wrappedEntry.component === wrappedComponent) wrappedEntry.component = originalComponent
+          wrappedEntry = null
+          wrappedComponent = null
+          originalComponent = null
+          markDirty()
         }
       })
     }

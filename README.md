@@ -11,12 +11,12 @@
 | 目录 | 用途 |
 |---|---|
 | [`desktop-plugin/ai-elf-device-browser/`](desktop-plugin/ai-elf-device-browser/) | DSH Desktop 插件源码：设备分组的左侧栏、远程会话查看/发送，以及固定虚拟设备「互联控制」 |
-| [`migration-package/`](migration-package/) | Windows 新电脑的一键迁移包说明、恢复脚本和可直接下载的 `dsh-one-click-migration-0.1.0.zip` |
+| [`migration-package/`](migration-package/) | Windows 新电脑的一键迁移包说明、恢复脚本和可直接下载的 `dsh-one-click-migration-0.1.1.zip` |
 | [`mobile-ohos/`](mobile-ohos/) | 鸿蒙 App「互联控制」虚拟入口的 runtime7 预设修复与最终 HAP（分卷保存） |
 | [`docs/VERIFICATION.md`](docs/VERIFICATION.md) | 构建、安装和真机/隔离环境验收记录 |
 | [`docs/screenshots/`](docs/screenshots/) | 手机端修复后的设备抽屉和实际工具调用结果 |
 
-## 1. 桌面插件：ai-elf-device-browser 0.2.0
+## 1. 桌面插件：ai-elf-device-browser 0.2.1
 
 在安装了 `ai-elf` 互联底座的 DSH Desktop 中，插件提供：
 
@@ -24,17 +24,18 @@
 - 远程会话主面板：查看真实记录、发送消息、停止、刷新和新建会话。
 - 固定虚拟设备 **互联控制**：第一次点击自动创建并启动 Computer Use 模式调度会话，以后回到同一会话。
   通过既有互联工具查询设备、只读搜索会话/文件、用 `remote_fs_copy` 在设备间传送文件，跨设备写入保留确认卡。
+- 0.2.1 修复冷启动顺序问题：首次启动时先等待并订阅 `sidebar.workspaces` 的内置占用者注册，再就地包装，不再依赖热重载才出现。
 
 源码文件：[client.js](desktop-plugin/ai-elf-device-browser/client.js)、[README](desktop-plugin/ai-elf-device-browser/README.md)。  
-完整历史可查看 GitHub 分支 [`ai-elf/device-browser`](https://github.com/Geetoy/geetoy-orb/tree/ai-elf/device-browser)，对应提交 `37c3105`。
+完整历史可查看 GitHub 分支 [`ai-elf/device-browser`](https://github.com/Geetoy/geetoy-orb/tree/ai-elf/device-browser)，对应提交 `10e58b8`。
 
 > 第一版控制记录保存在发起设备本地；手机/电脑分别创建自己的控制会话。它依赖 DSH Desktop 与 `ai-elf` Mesh，不是独立于 DSH 的软件。
 
-## 2. Windows 一键迁移包 0.1.0
+## 2. Windows 一键迁移包 0.1.1
 
-**直接下载：** [`migration-package/release/dsh-one-click-migration-0.1.0.zip`](migration-package/release/dsh-one-click-migration-0.1.0.zip)（84,465,495 字节）
+**直接下载：** [`migration-package/release/dsh-one-click-migration-0.1.1.zip`](migration-package/release/dsh-one-click-migration-0.1.1.zip)（84,466,782 字节）
 
-SHA256：`2ded064c993bbeb33f81341858fe33f8a8dec79386e7810cd77d8db824c5110b`
+SHA256：`85181f0fd06409f0dde34bbd75c82297e025c14067851ff65ad1795f08020a9e`
 
 适用：Windows x64 + DeepSeek Harness Desktop `0.3.0-rc.4`。
 
@@ -44,7 +45,7 @@ SHA256：`2ded064c993bbeb33f81341858fe33f8a8dec79386e7810cd77d8db824c5110b`
 2. 完整解压 ZIP，双击 `一键恢复配置.cmd`。
 3. 重新打开 DSH。
 
-迁移包恢复深色主题、默认模型/推理强度、默认 Agent 预设、权限、CUA 开关、11 个插件（公开包固定精确版本 + 三个可移植 tgz）、语音/唤醒偏好、头像、浮岛、动态壁纸等。**不会**包含账号凭据、API Key/TTS 密钥、Mesh 配对、会话/附件/Memories、本机路径或缓存。详细说明见 [migration-package/README.md](migration-package/README.md)。
+迁移包恢复深色主题、默认模型/推理强度、默认 Agent 预设、权限、CUA 开关、11 个插件（公开包固定精确版本 + 三个可移植 tgz，其中 `ai-elf-device-browser` 已升级到冷启动修复版 0.2.1）、语音/唤醒偏好、头像、浮岛、动态壁纸等。**不会**包含账号凭据、API Key/TTS 密钥、Mesh 配对、会话/附件/Memories、本机路径或缓存。详细说明见 [migration-package/README.md](migration-package/README.md)。
 
 恢复脚本在真实 Windows PowerShell 5.1 下、隔离的空 DSH 档案中实测成功：11 个插件均正确落盘，设置与壁纸路径恢复，DSH `--dump-config` 校验通过。
 

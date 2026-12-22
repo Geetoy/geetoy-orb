@@ -4,16 +4,17 @@
 
 ## 桌面插件
 
-- 插件目录：`ai-elf-device-browser` v0.2.0，提交 `37c3105`（在功能提交 `6a0d578` 上增加 MIT LICENSE）。
+- 插件目录：`ai-elf-device-browser` v0.2.1，提交 `10e58b8`（在功能提交 `6a0d578`、License `37c3105` 上修复冷启动顺序）。
 - 热加载后桌面左侧显示：`互联控制`（虚拟设备 · 调度所有设备）、`个人电脑`、`Huawei Mate`，原生 WorkspaceBrowser 和工作区工具条保留。
 - 点击虚拟行：第一次创建/复用 Computer Use 会话，自动提交调度说明，几秒后模型真实回复当前设备状态；再次点击回到同一会话，不重复创建。输入框没有残留测试草稿。
 - 原有远程会话查看、发送（真实手机回复 OK）、停止、新建和本机原生操作仍正常；本机行为沿用原生 WorkspaceBrowser，不以自定义覆盖。
 - 未执行：从桌面端让两台以上在线设备完成真实文件复制到目标的端到端验收。
 
-## Windows 一键迁移包
+## Windows 一键迁移包（当前发布 0.1.1）
 
-- 发布文件：`dsh-one-click-migration-0.1.0.zip`，84,465,495 字节。
-- SHA256：`2ded064c993bbeb33f81341858fe33f8a8dec79386e7810cd77d8db824c5110b`。
+- 发布文件：`dsh-one-click-migration-0.1.1.zip`，84,466,782 字节。
+- SHA256：`85181f0fd06409f0dde34bbd75c82297e025c14067851ff65ad1795f08020a9e`。
+- 0.1.1 内嵌冷启动修复版 `ai-elf-device-browser-0.2.1.tgz`（SHA256 `7498e500206a588894052a7b94264524bd4c5e6803f1daf52f74b0cd7bb76f12`）；0.1.0 的基础恢复流程仍沿用下述已验证结果，0.1.0 文件已由仓库替换为 0.1.1。
 - 真实使用 DSH 自带 Node 24.22.3 + pnpm 11.28.5，从隔离 `DSH_HOME` 运行解压后的 `Restore-DshSetup.ps1`（Windows PowerShell 5.1），退出码 0。
 - 恢复后逐项验证：
   - 11 个依赖均存在且版本与来源机解析版本一致；
@@ -24,6 +25,13 @@
   - 将隔离 profile 改名为非保留名后，用 DSH CLI `--dump-config` 校验成功（退出码 0；有一条无害的 `dsh-pet` override not found 提示）。
 - 快照生成时注册表公开包从 npm 下载并解析成功（首次全量约 2 分钟，缓存热后 4.3 秒）。
 - 未执行：在第二台真实物理 Windows 电脑上从零启动 Desktop GUI，以及真实账号重新登录/配对后的全流程。
+
+## 2026-12-23 设备侧栏冷启动修复 / 0.2.1
+
+- 现场：DSH 设置→互联在服务器设备列表能看到 Huawei Mate 在线，但左侧只显示原生工作区，无「我的设备」设备条。
+- 根因：`ai-elf-device-browser` 是链接的本地开发插件。插件注入 `sidebar.workspaces` 时，内置 WorkspaceBrowser 占用者可能尚未注册；旧代码 `entries.find(...)` 找不到就永久返回空清理函数。之后某次 HMR 才让它重新执行并出现，所以热重载掩盖了冷启动竞态，普通重启/新电脑可能再次消失。
+- 修复：0.2.1 在注入回调里通过 `ctx.slots._core.subscribe('sidebar.workspaces', syncOccupant)` 持续等待占用者，找到第一个 priority 0 且不是自身包装的组件才就地换成 `MeshDeviceWorkspaceHost`；卸载只还原自己包装的那个组件；markDirty 触发幂等重检，不会重复套壳。已用真实 HMR 重新加载多次验证设备条仍存在，且显示本机及 Huawei Mate（手机在线时 3 个会话，离线时保留离线行）。
+- 未执行：无法在不打扰用户当前会话的情况下由助手主动重启 DSH 主进程；订阅-等待路径通过代码审查和热重载回归验证，下次 DSH 冷启动后应直接出现。HMR 本身已实测修复此前缺失状态。
 
 ## 鸿蒙手机端 runtime7 与 HAP
 

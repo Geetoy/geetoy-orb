@@ -6,7 +6,7 @@ $artifacts = 'F:\AI ELF\artifacts'
 $work = Join-Path $artifacts 'dsh-migration'
 $releaseRoot = Join-Path $work 'release'
 $name = 'dsh-one-click-migration'
-$version = '0.1.0'
+$version = '0.1.1'
 $stageName = "$name-$version"
 $stage = Join-Path $releaseRoot $stageName
 $profile = 'C:\Users\Geetoy\.dsh\profiles\desktop'
@@ -34,7 +34,7 @@ Copy-Item -LiteralPath (Join-Path $source '一键恢复配置.cmd') -Destination
 # Transportable bundles: two freshly packed local plugins plus the existing ai-elf tgz.
 $bundled = @(
     @{ Name = 'ai-elf'; Version = '0.3.5-aielf.18'; Source = (Join-Path $artifacts 'ai-elf-0.3.5-aielf.18.tgz'); File = 'ai-elf-0.3.5-aielf.18.tgz' },
-    @{ Name = 'ai-elf-device-browser'; Version = '0.2.0'; Source = (Join-Path $work 'ai-elf-device-browser-0.2.0.tgz'); File = 'ai-elf-device-browser-0.2.0.tgz' },
+    @{ Name = 'ai-elf-device-browser'; Version = '0.2.1'; Source = (Join-Path $work 'ai-elf-device-browser-0.2.1.tgz'); File = 'ai-elf-device-browser-0.2.1.tgz' },
     @{ Name = '@local/dsh-scratchpad'; Version = '1.0.0'; Source = (Join-Path $work 'local-dsh-scratchpad-1.0.0.tgz'); File = 'local-dsh-scratchpad-1.0.0.tgz' }
 )
 foreach ($b in $bundled) {
@@ -57,7 +57,7 @@ $currentPkg = [IO.File]::ReadAllText((Join-Path $profile 'package.json'), [Text.
 $deps = [ordered]@{
     '@local/dsh-scratchpad' = 'file:__PACKAGE_ROOT__/plugins/local-dsh-scratchpad-1.0.0.tgz'
     'ai-elf' = 'file:__PACKAGE_ROOT__/plugins/ai-elf-0.3.5-aielf.18.tgz'
-    'ai-elf-device-browser' = 'file:__PACKAGE_ROOT__/plugins/ai-elf-device-browser-0.2.0.tgz'
+    'ai-elf-device-browser' = 'file:__PACKAGE_ROOT__/plugins/ai-elf-device-browser-0.2.1.tgz'
 }
 foreach ($k in $registryVersions.Keys) { $deps[$k] = $registryVersions[$k] }
 $currentPkg.dependencies = $deps
